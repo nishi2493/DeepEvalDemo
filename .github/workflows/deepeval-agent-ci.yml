@@ -1,0 +1,61 @@
+name: DeepEval Agent Demo CI
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agent-evaluations:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Tool Calling Evaluation
+        run: |
+          pytest -v -s evals/test_TracingComponentsTest.py
+
+      - name: Run RAG Evaluation
+        run: |
+          pytest -v -s evals/test_rag_agent.py
+
+      - name: Run Correctness Evaluation
+        run: |
+          pytest -v -s evals/test_customMetricEvals.py
+
+      - name: Upload DeepEval Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deepeval-results
+          path: |
+            .deepeval/
+            evals/.deepeval/
+          if-no-files-found: ignore
+          retention-days: 7
