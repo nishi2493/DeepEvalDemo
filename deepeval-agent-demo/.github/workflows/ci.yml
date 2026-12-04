@@ -44,7 +44,7 @@ jobs:
       - name: Create Reports Directory
         run: mkdir -p reports
 
-      # 5. Run Tool Calling Evaluation + HTML Report
+      # 5. Run Tool Calling Evaluation
       - name: Run Tool Calling Evaluation
         run: |
           pytest -v -s \
@@ -70,18 +70,25 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: deepeval-results
-          path: |
-            .deepeval/
-            evals/.deepeval/
-          if-no-files-found: ignore
+          path: .deepeval/
+          if-no-files-found: warn
           retention-days: 7
 
-      # 9. Upload HTML Test Reports
+      # 9. Check Generated Reports
+      - name: Check Generated Reports
+        if: always()
+        run: |
+          echo "Checking reports directory..."
+          ls -lah reports/ || true
+          echo "Searching for report files..."
+          find reports/ -type f || true
+
+      # 10. Upload HTML Test Reports
       - name: Upload Test Reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: DeepEval-Test-Reports
           path: reports/
-          if-no-files-found: ignore
+          if-no-files-found: warn
           retention-days: 30
